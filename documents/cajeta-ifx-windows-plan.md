@@ -51,3 +51,25 @@ Windows window creation via Win32 (HWND + window message pump), producing the op
 - Gated on the stdlib `cajeta.ifx` contract landing (`runtime/src/cajeta/ifx/`).
 - The Surface/WSI hand-off is gated on the gfx swapchain (`cajeta.gpu.gfx`, spec Part GP-1 §4.2).
 - Versioned independently of the other backends (own Windows API cadence).
+
+---
+
+## Appendix A — Binding & capability-gap work (from vendor research)
+
+### 5. Binding (pure C-ABI FFI)
+   **Deliverables**
+   a. [ ] Win32 USER FFI (`…W` entry points), message-pump thread-affinity handling.
+   b. [ ] GameInput + XAudio2 COM-style vtable FFI; WASAPI full-COM init (`CoInitializeEx`).
+   c. [ ] Installer bundles the `Microsoft.GameInput` redist (`GameInputRedist.msi`).
+
+   **Acceptance Criteria**
+   a. [ ] No Obj-C shim / no JNI; all three domains bound from Cajeta via FFI on a clean Win10 1903 box.
+
+### 6. Capability coverage (vs spec §9.7)
+   **Deliverables**
+   a. [ ] `supports()` reports the Windows strengths: multi-window, positioning, cursor warp, rumble
+      + impulse triggers/haptics (GameInput), exclusive low-latency + **loopback capture**, HDR10.
+   b. [ ] WASAPI exclusive / `IAudioClient3` shared event-driven low-latency path; loopback capture.
+
+   **Acceptance Criteria**
+   a. [ ] No structural gaps; Windows is the feature-complete reference backend for the matrix.

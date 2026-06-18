@@ -37,3 +37,38 @@ overrides). Umbrella design: the cajeta repo's `documents/cajeta-gfx/cajeta-gfx-
   §9.4 binding model).
 - Contract: `cajeta.ifx` — `Backend` / `WindowBackend` / `AudioBackend` / `InputBackend`.
 - Selector: the `cajeta-ifx-backend` melt (target → backend).
+
+---
+
+## Appendix A — Vendor SDK details (2025-2026 research)
+
+### Binding: pure C-ABI FFI (no shim, no JNI)
+Win32 USER is flat C (use the `…W` wide entry points). **GameInput** and **XAudio2** are COM-style
+vtable interfaces (HRESULT + ref-counting) needing no COM apartment registration; **WASAPI** is full
+COM (`CoInitializeEx` + `CoCreateInstance`). The message pump has **thread affinity** — an `HWND` is
+bound to its creating thread; run windowing/input on one thread, hand the `HWND` to the renderer.
+
+### SDK reference
+| Domain | Modern (headers/libs) | Legacy / fallback | Deprecated | Min OS |
+|---|---|---|---|---|
+| Window | Win32 `user32` (`CreateWindowExW`, `WndProc`) + Per-Monitor-v2 DPI | — | Windows App SDK (overkill for engine surfaces) | Win10 1703 (DPI v2) |
+| Surface | `VK_KHR_win32_surface` (`vkCreateWin32SurfaceKHR`); DXGI flip-model for D3D12; HDR10 via DXGI | — | bitblt swap effects | — |
+| Gamepad | **GameInput** (`GameInput.h`, NuGet + `GameInputRedist.msi`) — unified kbd/mouse/pad, impulse triggers, haptics | XInput (`xinput1_4`, 4 pads), Raw Input (`WM_INPUT`, hi-precision mouse) | DirectInput (`dinput8`) | **Win10 1903** |
+| Audio out | **XAudio2 2.9** (`xaudio2.h`, in-box Win10+) | WASAPI shared event-driven (`IAudioClient3`, sub-10 ms) | DirectSound | Win10 |
+| Low-latency / capture | **WASAPI** exclusive or shared event-driven; **loopback** (`AUDCLNT_STREAMFLAGS_LOOPBACK`) | — | DirectSound capture | Vista (IAudioClient3 = Win10) |
+
+**Backend floor: Windows 10 1903** (set by GameInput). **Bundle the GameInput redist** in the installer.
+
+### Capability support & gaps (vs spec §9.7)
+- **Supported (strengths):** multiple/resizable windows, programmatic positioning, cursor warp,
+  broad gamepad + rumble + impulse triggers/haptics, **exclusive low-latency audio**,
+  **loopback/system-output capture**, **HDR10** present. The most feature-complete of the five targets.
+- **Gaps/fallbacks:** none structural. Touch optional. WASAPI is the heaviest FFI surface (full COM).
+
+### References
+- GameInput: https://learn.microsoft.com/gaming/gdk/docs/features/common/input/overviews/input-overview
+- Raw Input: https://learn.microsoft.com/windows/win32/inputdev/about-raw-input
+- XAudio2: https://learn.microsoft.com/windows/win32/xaudio2/xaudio2-introduction
+- WASAPI: https://learn.microsoft.com/windows/win32/coreaudio/wasapi · IAudioClient3: https://learn.microsoft.com/windows-hardware/drivers/audio/low-latency-audio
+- `VK_KHR_win32_surface`: https://registry.khronos.org/vulkan/specs/latest/man/html/VK_KHR_win32_surface.html
+- High-DPI: https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows
