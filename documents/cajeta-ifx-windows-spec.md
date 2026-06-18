@@ -72,3 +72,12 @@ bound to its creating thread; run windowing/input on one thread, hand the `HWND`
 - WASAPI: https://learn.microsoft.com/windows/win32/coreaudio/wasapi · IAudioClient3: https://learn.microsoft.com/windows-hardware/drivers/audio/low-latency-audio
 - `VK_KHR_win32_surface`: https://registry.khronos.org/vulkan/specs/latest/man/html/VK_KHR_win32_surface.html
 - High-DPI: https://learn.microsoft.com/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows
+
+---
+
+## Appendix B — Interop mechanism (direct C FFI)
+**No shim, no JNI.** Win32 USER is flat C; GameInput/XAudio2 are COM-style vtables (C-callable, no
+apartment registration); WASAPI is full COM (`CoInitializeEx`/`CoCreateInstance`). All bind through
+Cajeta `@Native("symbol")` → C ABI. Callbacks (`WndProc`, audio callbacks) are C function pointers
+Cajeta exports. The message pump has thread affinity (HWND ↔ creating thread). This is the simplest
+of the five backends; the interop work is binding the headers, not bridging a language.
